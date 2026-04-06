@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>밴드 매니저</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', 'Apple SD Gothic Neo', sans-serif;
+      background: #f0f2f5;
+      color: #222;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 16px 20px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    /* ── Tab bar ── */
+    .tab-bar {
+      display: flex;
+      background: #16213e;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      flex: 1;
+      min-width: 72px;
+      padding: 14px 8px;
+      border: none;
+      background: transparent;
+      color: #aaa;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: #fff;
+      border-bottom: 3px solid #e94560;
+      font-weight: 700;
+    }
+    .tab-btn:hover:not(.active) { color: #ddd; }
+
+    /* ── Main area ── */
+    .main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 20px 16px 160px;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .card h3 {
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ── Form ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .form-grid .full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: #666;
+      margin-bottom: 4px;
+    }
+    input[type="text"],
+    input[type="date"],
+    input[type="time"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+    input:focus, textarea:focus, select:focus {
+      border-color: #e94560;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: #e94560; color: #fff; }
+    .btn-secondary { background: #eee; color: #555; }
+    .btn-danger { background: #ff6b6b; color: #fff; }
+
+    /* ── Entry list ── */
+    .entry-list { margin-top: 6px; }
+    .entry-item {
+      display: flex;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+      gap: 12px;
+    }
+    .entry-item:last-child { border-bottom: none; }
+    .entry-meta {
+      flex: 1;
+    }
+    .entry-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .entry-sub {
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: 2px;
+    }
+    .entry-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .icon-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 4px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+    .icon-btn:hover { background: #f0f0f0; }
+
+    /* ── Badge ── */
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    .badge-합주 { background: #dbeafe; color: #1d4ed8; }
+    .badge-공연 { background: #fce7f3; color: #be185d; }
+    .badge-재정 { background: #d1fae5; color: #065f46; }
+    .badge-TODO { background: #fef3c7; color: #92400e; }
+    .badge-캘린더 { background: #ede9fe; color: #5b21b6; }
+
+    /* ── Recent activity (bottom fixed) ── */
+    .recent-panel {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 2px solid #e94560;
+      z-index: 100;
+      max-height: 42vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .recent-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      cursor: pointer;
+      user-select: none;
+      background: #1a1a2e;
+      color: #fff;
+    }
+    .recent-header span { font-weight: 700; font-size: 0.9rem; }
+    .recent-header .toggle-icon { font-size: 1rem; transition: transform 0.2s; }
+    .recent-header.collapsed .toggle-icon { transform: rotate(180deg); }
+    .recent-body {
+      overflow-y: auto;
+      flex: 1;
+    }
+    .recent-body.hidden { display: none; }
+    .recent-item {
+      display: flex;
+      align-items: center;
+      padding: 10px 16px;
+      border-bottom: 1px solid #f0f0f0;
+      cursor: pointer;
+      transition: background 0.15s;
+      gap: 10px;
+    }
+    .recent-item:hover { background: #fef2f4; }
+    .recent-item:last-child { border-bottom: none; }
+    .recent-item-meta { flex: 1; }
+    .recent-item-title { font-size: 0.88rem; font-weight: 600; }
+    .recent-item-sub { font-size: 0.75rem; color: #999; margin-top: 1px; }
+    .recent-edit-icon { color: #ccc; font-size: 0.85rem; }
+
+    /* ── Modal overlay ── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal {
+      background: #fff;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    }
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .modal-close {
+      margin-left: auto;
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      cursor: pointer;
+      color: #999;
+    }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      color: #bbb;
+      padding: 30px 0;
+      font-size: 0.9rem;
+    }
+
+    /* ── Tab content ── */
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* ── 재정 amount color ── */
+    .income { color: #059669; font-weight: 700; }
+    .expense { color: #dc2626; font-weight: 700; }
+
+    /* ── TODO checkbox ── */
+    .todo-check {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: #e94560;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .todo-done .entry-title { text-decoration: line-through; color: #aaa; }
+  </style>
+</head>
+<body>
+
+<header>🎸 밴드 매니저</header>
+
+<!-- Tab bar -->
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="합주">🎵 합주</button>
+  <button class="tab-btn" data-tab="공연">🎤 공연</button>
+  <button class="tab-btn" data-tab="재정">💰 재정</button>
+  <button class="tab-btn" data-tab="TODO">✅ TODO</button>
+  <button class="tab-btn" data-tab="캘린더">📅 캘린더</button>
+</div>
+
+<div class="main">
+
+  <!-- ════ 합주 ════ -->
+  <div class="tab-content active" id="tab-합주">
+    <div class="card">
+      <h3>합주 기록 추가</h3>
+      <div class="form-grid">
+        <div>
+          <label>날짜</label>
+          <input type="date" id="hapju-date" />
+        </div>
+        <div>
+          <label>장소</label>
+          <input type="text" id="hapju-place" placeholder="연습실 이름" />
+        </div>
+        <div class="full">
+          <label>참석자</label>
+          <input type="text" id="hapju-members" placeholder="참석한 멤버 (예: 김철수, 이영희)" />
+        </div>
+        <div class="full">
+          <label>메모</label>
+          <textarea id="hapju-memo" placeholder="오늘 연습한 곡, 특이사항 등"></textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="addEntry('합주')">추가</button>
+        <button class="btn btn-secondary" onclick="clearForm('합주')">초기화</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>합주 기록</h3>
+      <div class="entry-list" id="list-합주"></div>
+    </div>
+  </div>
+
+  <!-- ════ 공연 ════ -->
+  <div class="tab-content" id="tab-공연">
+    <div class="card">
+      <h3>공연 기록 추가</h3>
+      <div class="form-grid">
+        <div>
+          <label>날짜</label>
+          <input type="date" id="gongyen-date" />
+        </div>
+        <div>
+          <label>장소</label>
+          <input type="text" id="gongyen-place" placeholder="공연 장소" />
+        </div>
+        <div class="full">
+          <label>공연명</label>
+          <input type="text" id="gongyen-title" placeholder="공연 이름 또는 행사명" />
+        </div>
+        <div>
+          <label>관객 수</label>
+          <input type="number" id="gongyen-audience" placeholder="명" min="0" />
+        </div>
+        <div>
+          <label>수익</label>
+          <input type="number" id="gongyen-revenue" placeholder="원" min="0" />
+        </div>
+        <div class="full">
+          <label>메모</label>
+          <textarea id="gongyen-memo" placeholder="셋리스트, 후기 등"></textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="addEntry('공연')">추가</button>
+        <button class="btn btn-secondary" onclick="clearForm('공연')">초기화</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>공연 기록</h3>
+      <div class="entry-list" id="list-공연"></div>
+    </div>
+  </div>
+
+  <!-- ════ 재정 ════ -->
+  <div class="tab-content" id="tab-재정">
+    <div class="card">
+      <h3>재정 내역 추가</h3>
+      <div class="form-grid">
+        <div>
+          <label>날짜</label>
+          <input type="date" id="jaejung-date" />
+        </div>
+        <div>
+          <label>구분</label>
+          <select id="jaejung-type">
+            <option value="수입">수입</option>
+            <option value="지출">지출</option>
+          </select>
+        </div>
+        <div class="full">
+          <label>항목</label>
+          <input type="text" id="jaejung-item" placeholder="예: 공연 수익, 장비 구매" />
+        </div>
+        <div class="full">
+          <label>금액 (원)</label>
+          <input type="number" id="jaejung-amount" placeholder="0" min="0" />
+        </div>
+        <div class="full">
+          <label>메모</label>
+          <textarea id="jaejung-memo" placeholder="상세 내용"></textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="addEntry('재정')">추가</button>
+        <button class="btn btn-secondary" onclick="clearForm('재정')">초기화</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>재정 내역</h3>
+      <div id="jaejung-summary" style="display:flex;gap:16px;margin-bottom:12px;font-size:0.85rem;"></div>
+      <div class="entry-list" id="list-재정"></div>
+    </div>
+  </div>
+
+  <!-- ════ TODO ════ -->
+  <div class="tab-content" id="tab-TODO">
+    <div class="card">
+      <h3>할 일 추가</h3>
+      <div class="form-grid">
+        <div class="full">
+          <label>제목</label>
+          <input type="text" id="todo-title" placeholder="해야 할 일" />
+        </div>
+        <div>
+          <label>우선순위</label>
+          <select id="todo-priority">
+            <option value="높음">높음</option>
+            <option value="보통" selected>보통</option>
+            <option value="낮음">낮음</option>
+          </select>
+        </div>
+        <div>
+          <label>마감일</label>
+          <input type="date" id="todo-due" />
+        </div>
+        <div class="full">
+          <label>메모</label>
+          <textarea id="todo-memo" placeholder="상세 내용"></textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="addEntry('TODO')">추가</button>
+        <button class="btn btn-secondary" onclick="clearForm('TODO')">초기화</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>할 일 목록</h3>
+      <div class="entry-list" id="list-TODO"></div>
+    </div>
+  </div>
+
+  <!-- ════ 캘린더 ════ -->
+  <div class="tab-content" id="tab-캘린더">
+    <div class="card">
+      <h3>일정 추가</h3>
+      <div class="form-grid">
+        <div>
+          <label>날짜</label>
+          <input type="date" id="cal-date" />
+        </div>
+        <div>
+          <label>시간</label>
+          <input type="time" id="cal-time" />
+        </div>
+        <div class="full">
+          <label>제목</label>
+          <input type="text" id="cal-title" placeholder="일정 이름" />
+        </div>
+        <div class="full">
+          <label>장소</label>
+          <input type="text" id="cal-place" placeholder="장소" />
+        </div>
+        <div class="full">
+          <label>메모</label>
+          <textarea id="cal-memo" placeholder="상세 내용"></textarea>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="addEntry('캘린더')">추가</button>
+        <button class="btn btn-secondary" onclick="clearForm('캘린더')">초기화</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>일정 목록</h3>
+      <div class="entry-list" id="list-캘린더"></div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ════ Recent panel (fixed bottom) ════ -->
+<div class="recent-panel" id="recentPanel">
+  <div class="recent-header" id="recentToggle" onclick="toggleRecent()">
+    <span>🕐 최근 내역 <span id="recentCount" style="font-size:0.75rem;opacity:0.7;"></span></span>
+    <span class="toggle-icon">▲</span>
+  </div>
+  <div class="recent-body" id="recentBody">
+    <div id="recentList"></div>
+  </div>
+</div>
+
+<!-- ════ Edit modal ════ -->
+<div class="modal-overlay hidden" id="editModal">
+  <div class="modal">
+    <div class="modal-title">
+      <span id="modalLabel">내용 수정</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalFormArea"></div>
+    <div class="btn-row" style="margin-top:18px;">
+      <button class="btn btn-primary" onclick="saveEdit()">저장</button>
+      <button class="btn btn-danger" onclick="deleteEntry()">삭제</button>
+      <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Data layer ──────────────────────────────────────────────
+const STORE_KEY = 'band-manager-v1';
+let data = { 합주: [], 공연: [], 재정: [], TODO: [], 캘린더: [] };
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) data = { ...data, ...JSON.parse(raw) };
+  } catch(e) {}
+}
+function saveData() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(data));
+}
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+// ── Tab switching ────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ── Field helpers ────────────────────────────────────────────
+function getFields(tab) {
+  if (tab === '합주') return {
+    date:    { id: 'hapju-date',    label: '날짜' },
+    place:   { id: 'hapju-place',   label: '장소' },
+    members: { id: 'hapju-members', label: '참석자' },
+    memo:    { id: 'hapju-memo',    label: '메모', type: 'textarea' },
+  };
+  if (tab === '공연') return {
+    date:     { id: 'gongyen-date',     label: '날짜' },
+    place:    { id: 'gongyen-place',    label: '장소' },
+    title:    { id: 'gongyen-title',    label: '공연명' },
+    audience: { id: 'gongyen-audience', label: '관객 수', type: 'number' },
+    revenue:  { id: 'gongyen-revenue',  label: '수익', type: 'number' },
+    memo:     { id: 'gongyen-memo',     label: '메모', type: 'textarea' },
+  };
+  if (tab === '재정') return {
+    date:   { id: 'jaejung-date',   label: '날짜' },
+    type:   { id: 'jaejung-type',   label: '구분', type: 'select', options: ['수입','지출'] },
+    item:   { id: 'jaejung-item',   label: '항목' },
+    amount: { id: 'jaejung-amount', label: '금액', type: 'number' },
+    memo:   { id: 'jaejung-memo',   label: '메모', type: 'textarea' },
+  };
+  if (tab === 'TODO') return {
+    title:    { id: 'todo-title',    label: '제목' },
+    priority: { id: 'todo-priority', label: '우선순위', type: 'select', options: ['높음','보통','낮음'] },
+    due:      { id: 'todo-due',      label: '마감일', type: 'date' },
+    memo:     { id: 'todo-memo',     label: '메모', type: 'textarea' },
+  };
+  if (tab === '캘린더') return {
+    date:  { id: 'cal-date',  label: '날짜' },
+    time:  { id: 'cal-time',  label: '시간', type: 'time' },
+    title: { id: 'cal-title', label: '제목' },
+    place: { id: 'cal-place', label: '장소' },
+    memo:  { id: 'cal-memo',  label: '메모', type: 'textarea' },
+  };
+  return {};
+}
+
+function readForm(tab) {
+  const fields = getFields(tab);
+  const entry = { id: uid(), tab, createdAt: Date.now() };
+  for (const [key, f] of Object.entries(fields)) {
+    entry[key] = document.getElementById(f.id).value.trim();
+  }
+  return entry;
+}
+
+function clearForm(tab) {
+  const fields = getFields(tab);
+  for (const f of Object.values(fields)) {
+    const el = document.getElementById(f.id);
+    if (el) el.value = '';
+  }
+}
+
+// ── Add entry ────────────────────────────────────────────────
+function addEntry(tab) {
+  const entry = readForm(tab);
+  // Basic validation
+  const required = getEntryTitle(tab, entry);
+  if (!required) { alert('필수 항목을 입력해주세요.'); return; }
+  data[tab].unshift(entry);
+  saveData();
+  clearForm(tab);
+  renderList(tab);
+  renderRecent();
+}
+
+// ── Entry title helper ────────────────────────────────────────
+function getEntryTitle(tab, e) {
+  if (tab === '합주')   return e.date || e.place || e.memo;
+  if (tab === '공연')   return e.title || e.date;
+  if (tab === '재정')   return e.item;
+  if (tab === 'TODO')  return e.title;
+  if (tab === '캘린더') return e.title || e.date;
+  return '';
+}
+function getEntrySubtitle(tab, e) {
+  if (tab === '합주')   return [e.date, e.place, e.members].filter(Boolean).join(' · ');
+  if (tab === '공연')   return [e.date, e.place].filter(Boolean).join(' · ');
+  if (tab === '재정') {
+    const amt = e.amount ? Number(e.amount).toLocaleString() + '원' : '';
+    return [e.date, e.type, amt].filter(Boolean).join(' · ');
+  }
+  if (tab === 'TODO')  return ['우선순위: ' + (e.priority||''), e.due ? '마감: '+e.due : ''].filter(s=>s.trim()).join(' · ');
+  if (tab === '캘린더') return [e.date, e.time, e.place].filter(Boolean).join(' · ');
+  return '';
+}
+
+// ── Render list (per tab) ────────────────────────────────────
+function renderList(tab) {
+  const el = document.getElementById('list-' + tab);
+  if (!el) return;
+  const entries = data[tab];
+  if (!entries.length) {
+    el.innerHTML = '<div class="empty">내역이 없습니다.</div>';
+    return;
+  }
+  el.innerHTML = entries.map(e => renderEntryHTML(tab, e)).join('');
+
+  // 재정 summary
+  if (tab === '재정') {
+    const income  = entries.filter(e=>e.type==='수입').reduce((s,e)=>s+Number(e.amount||0),0);
+    const expense = entries.filter(e=>e.type==='지출').reduce((s,e)=>s+Number(e.amount||0),0);
+    const sumEl = document.getElementById('jaejung-summary');
+    if (sumEl) sumEl.innerHTML =
+      `<span>수입 <strong class="income">${income.toLocaleString()}원</strong></span>` +
+      `<span>지출 <strong class="expense">${expense.toLocaleString()}원</strong></span>` +
+      `<span>잔액 <strong style="font-weight:700">${(income-expense).toLocaleString()}원</strong></span>`;
+  }
+}
+
+function renderEntryHTML(tab, e) {
+  const title = getEntryTitle(tab, e) || '(제목 없음)';
+  const sub   = getEntrySubtitle(tab, e);
+  const isDone = tab === 'TODO' && e.done;
+  let extra = '';
+  if (tab === '재정') {
+    const cls = e.type === '수입' ? 'income' : 'expense';
+    extra = `<span class="${cls}" style="font-size:0.85rem;">${e.type === '수입' ? '+' : '-'}${Number(e.amount||0).toLocaleString()}원</span>`;
+  }
+  if (tab === 'TODO') {
+    const pColor = e.priority === '높음' ? '#dc2626' : e.priority === '낮음' ? '#16a34a' : '#ca8a04';
+    extra = `<span style="font-size:0.75rem;color:${pColor};font-weight:700;">${e.priority||''}</span>`;
+  }
+  const checkBox = tab === 'TODO'
+    ? `<input type="checkbox" class="todo-check" ${isDone?'checked':''} onchange="toggleTodo('${e.id}')" />`
+    : '';
+  return `
+    <div class="entry-item ${isDone?'todo-done':''}" id="entry-${e.id}">
+      ${checkBox}
+      <div class="entry-meta">
+        <div class="entry-title">${escHtml(title)}</div>
+        <div class="entry-sub">${escHtml(sub)}</div>
+        ${extra ? `<div style="margin-top:4px;">${extra}</div>` : ''}
+      </div>
+      <div class="entry-actions">
+        <button class="icon-btn" title="수정" onclick="openEdit('${e.tab}','${e.id}')">✏️</button>
+        <button class="icon-btn" title="삭제" onclick="confirmDelete('${e.tab}','${e.id}')">🗑️</button>
+      </div>
+    </div>`;
+}
+
+function toggleTodo(id) {
+  const e = data['TODO'].find(x => x.id === id);
+  if (e) { e.done = !e.done; saveData(); renderList('TODO'); renderRecent(); }
+}
+
+// ── Recent panel ─────────────────────────────────────────────
+let recentCollapsed = false;
+function toggleRecent() {
+  recentCollapsed = !recentCollapsed;
+  document.getElementById('recentBody').classList.toggle('hidden', recentCollapsed);
+  document.getElementById('recentToggle').classList.toggle('collapsed', recentCollapsed);
+}
+
+function renderRecent() {
+  const all = [];
+  for (const tab of ['합주','공연','재정','TODO','캘린더']) {
+    data[tab].forEach(e => all.push(e));
+  }
+  all.sort((a,b) => b.createdAt - a.createdAt);
+  const recent = all.slice(0, 20);
+
+  document.getElementById('recentCount').textContent = `(${recent.length})`;
+  const listEl = document.getElementById('recentList');
+  if (!recent.length) {
+    listEl.innerHTML = '<div class="empty" style="padding:20px;">최근 내역이 없습니다.</div>';
+    return;
+  }
+  listEl.innerHTML = recent.map(e => {
+    const title = getEntryTitle(e.tab, e) || '(제목 없음)';
+    const sub   = getEntrySubtitle(e.tab, e);
+    const dateStr = e.createdAt ? new Date(e.createdAt).toLocaleDateString('ko-KR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
+    return `
+      <div class="recent-item" onclick="openEdit('${e.tab}','${e.id}')">
+        <span class="badge badge-${e.tab}">${e.tab}</span>
+        <div class="recent-item-meta">
+          <div class="recent-item-title">${escHtml(title)}</div>
+          <div class="recent-item-sub">${escHtml(sub)} · ${dateStr}</div>
+        </div>
+        <span class="recent-edit-icon">✏️</span>
+      </div>`;
+  }).join('');
+}
+
+// ── Edit modal ───────────────────────────────────────────────
+let editState = { tab: null, id: null };
+
+function openEdit(tab, id) {
+  const e = data[tab].find(x => x.id === id);
+  if (!e) return;
+  editState = { tab, id };
+
+  const labels = { 합주:'합주 수정', 공연:'공연 수정', 재정:'재정 수정', TODO:'할 일 수정', 캘린더:'일정 수정' };
+  document.getElementById('modalLabel').innerHTML =
+    `<span class="badge badge-${tab}">${tab}</span>${labels[tab] || '수정'}`;
+
+  const fields = getFields(tab);
+  let html = '<div class="form-grid">';
+  for (const [key, f] of Object.entries(fields)) {
+    const val = escHtml(e[key] || '');
+    const full = ['memo','members','item','title'].includes(key) ? ' full' : '';
+    html += `<div class="${full}"><label>${f.label}</label>`;
+    if (f.type === 'textarea') {
+      html += `<textarea id="edit-${key}">${val}</textarea>`;
+    } else if (f.type === 'select') {
+      html += `<select id="edit-${key}">${(f.options||[]).map(o=>`<option${o===e[key]?' selected':''}>${o}</option>`).join('')}</select>`;
+    } else {
+      const t = f.type || (key === 'date' ? 'date' : key === 'time' ? 'time' : 'text');
+      html += `<input type="${t}" id="edit-${key}" value="${val}" />`;
+    }
+    html += '</div>';
+  }
+  html += '</div>';
+  document.getElementById('modalFormArea').innerHTML = html;
+  document.getElementById('editModal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('editModal').classList.add('hidden');
+  editState = { tab: null, id: null };
+}
+
+function saveEdit() {
+  const { tab, id } = editState;
+  if (!tab || !id) return;
+  const idx = data[tab].findIndex(x => x.id === id);
+  if (idx === -1) return;
+
+  const fields = getFields(tab);
+  for (const [key] of Object.entries(fields)) {
+    const el = document.getElementById('edit-' + key);
+    if (el) data[tab][idx][key] = el.value.trim();
+  }
+  saveData();
+  renderList(tab);
+  renderRecent();
+  closeModal();
+}
+
+function deleteEntry() {
+  const { tab, id } = editState;
+  if (!tab || !id) return;
+  if (!confirm('삭제하시겠습니까?')) return;
+  data[tab] = data[tab].filter(x => x.id !== id);
+  saveData();
+  renderList(tab);
+  renderRecent();
+  closeModal();
+}
+
+function confirmDelete(tab, id) {
+  if (!confirm('삭제하시겠습니까?')) return;
+  data[tab] = data[tab].filter(x => x.id !== id);
+  saveData();
+  renderList(tab);
+  renderRecent();
+}
+
+// ── Escape HTML ──────────────────────────────────────────────
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Close modal on overlay click ─────────────────────────────
+document.getElementById('editModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── Init ─────────────────────────────────────────────────────
+loadData();
+['합주','공연','재정','TODO','캘린더'].forEach(renderList);
+renderRecent();
+
+// Set today's date as default
+const today = new Date().toISOString().slice(0,10);
+['hapju-date','gongyen-date','jaejung-date','todo-due','cal-date'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.value = today;
+});
+</script>
+</body>
+</html>
